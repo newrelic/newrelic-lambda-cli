@@ -13,6 +13,10 @@ RUNTIME_CONFIG = {
     "dotnet6": {"LambdaExtension": True},
     "dotnet8": {"LambdaExtension": True},
     "dotnet10": {"LambdaExtension": True},
+    "java25": {
+        "Handler": "com.newrelic.java.HandlerWrapper::",
+        "LambdaExtension": True,
+    },
     "java21": {
         "Handler": "com.newrelic.java.HandlerWrapper::",
         "LambdaExtension": True,
@@ -46,6 +50,10 @@ RUNTIME_CONFIG = {
         "LambdaExtension": True,
     },
     "nodejs24.x": {
+        "Handler": "newrelic-lambda-wrapper.handler",
+        "LambdaExtension": True,
+    },
+    "nodejs26.x": {
         "Handler": "newrelic-lambda-wrapper.handler",
         "LambdaExtension": True,
     },

@@ -2032,6 +2032,194 @@ def test_remove_new_relic_java_agent(aws_credentials, mock_function_config):
     assert update_kwargs["Handler"] == "original_handler"
 
 
+@mock_aws
+def test_add_new_relic_java25(aws_credentials, mock_function_config):
+    session = boto3.Session(region_name="us-east-1")
+
+    with patch("newrelic_lambda_cli.layers.index") as mock_index, patch(
+        "newrelic_lambda_cli.layers.layer_selection"
+    ) as mock_layer_selection:
+        mock_index.return_value = [
+            {
+                "LayerName": "NewRelicJava25",
+                "LatestMatchingVersion": {
+                    "LayerVersionArn": "arn:aws:lambda:us-east-1:123456789:layer/NewRelicJava25:1",
+                    "CompatibleArchitectures": ["x86_64"],
+                },
+            },
+        ]
+        mock_layer_selection.return_value = (
+            "arn:aws:lambda:us-east-1:123456789:layer/NewRelicJava25:1"
+        )
+
+        config = mock_function_config("java25")
+
+        update_kwargs = _add_new_relic(
+            layer_install(
+                session=session,
+                aws_region="us-east-1",
+                nr_account_id=12345,
+                enable_extension=True,
+            ),
+            config,
+            nr_license_key=None,
+        )
+
+        assert update_kwargs is not False
+        assert mock_layer_selection.call_args[0][1] == "java25"
+        assert "com.newrelic.java.HandlerWrapper::handleRequest" in (
+            update_kwargs["Handler"]
+        )
+        assert (
+            "original_handler"
+            in update_kwargs["Environment"]["Variables"]["NEW_RELIC_LAMBDA_HANDLER"]
+        )
+        assert (
+            "arn:aws:lambda:us-east-1:123456789:layer/NewRelicJava25:1"
+            in update_kwargs["Layers"]
+        )
+
+
+@mock_aws
+def test_add_new_relic_java25_agent(aws_credentials, mock_function_config):
+    session = boto3.Session(region_name="us-east-1")
+
+    with patch("newrelic_lambda_cli.layers.index") as mock_index, patch(
+        "newrelic_lambda_cli.layers.layer_selection"
+    ) as mock_layer_selection:
+        mock_index.return_value = [
+            {
+                "LayerName": "NewRelicAgentJava",
+                "LatestMatchingVersion": {
+                    "LayerVersionArn": "arn:aws:lambda:us-east-1:123456789:layer/NewRelicAgentJava:1",
+                    "CompatibleArchitectures": ["x86_64"],
+                },
+            },
+        ]
+        mock_layer_selection.return_value = (
+            "arn:aws:lambda:us-east-1:123456789:layer/NewRelicAgentJava:1"
+        )
+
+        config = mock_function_config("java25")
+
+        update_kwargs = _add_new_relic(
+            layer_install(
+                session=session,
+                aws_region="us-east-1",
+                nr_account_id=12345,
+                enable_extension=True,
+                java_agent=True,
+            ),
+            config,
+            nr_license_key=None,
+        )
+
+        assert mock_layer_selection.call_args[0][1] == "java25"
+        # Handler unchanged, agent wrapper env var set
+        assert "Handler" not in update_kwargs
+        assert (
+            update_kwargs["Environment"]["Variables"]["AWS_LAMBDA_EXEC_WRAPPER"]
+            == "/opt/newrelic-java-handler"
+        )
+
+
+@mock_aws
+def test_remove_new_relic_java25(aws_credentials, mock_function_config):
+    session = boto3.Session(region_name="us-east-1")
+
+    config = mock_function_config("java25")
+    config["Configuration"][
+        "Handler"
+    ] = "com.newrelic.java.HandlerWrapper::handleRequest"
+    config["Configuration"]["Environment"]["Variables"][
+        "NEW_RELIC_LAMBDA_HANDLER"
+    ] = "com.example.Handler::handleRequest"
+
+    update_kwargs = _remove_new_relic(
+        layer_uninstall(session=session, aws_region="us-east-1"), config
+    )
+
+    assert update_kwargs is not False
+    assert update_kwargs["Handler"] == "com.example.Handler::handleRequest"
+    assert "NEW_RELIC_LAMBDA_HANDLER" not in update_kwargs["Environment"]["Variables"]
+
+
+@mock_aws
+def test_add_new_relic_nodejs26(aws_credentials, mock_function_config):
+    session = boto3.Session(region_name="us-east-1")
+    layer_arn = "arn:aws:lambda:us-east-1:123456789:layer/NewRelicNodeJS26X:1"
+
+    with patch("newrelic_lambda_cli.layers.index") as mock_index, patch(
+        "newrelic_lambda_cli.layers.layer_selection"
+    ) as mock_layer_selection:
+        mock_index.return_value = [
+            {
+                "LayerName": "NewRelicNodeJS26X",
+                "LatestMatchingVersion": {
+                    "LayerVersionArn": layer_arn,
+                    "CompatibleArchitectures": ["x86_64"],
+                },
+            },
+        ]
+        mock_layer_selection.return_value = layer_arn
+
+        # Standard handler
+        update_kwargs = _add_new_relic(
+            layer_install(
+                session=session,
+                aws_region="us-east-1",
+                nr_account_id=12345,
+                enable_extension=True,
+            ),
+            mock_function_config("nodejs26.x"),
+            nr_license_key=None,
+        )
+        assert update_kwargs is not False
+        assert mock_layer_selection.call_args[0][1] == "nodejs26.x"
+        assert update_kwargs["Handler"] == "newrelic-lambda-wrapper.handler"
+        assert (
+            update_kwargs["Environment"]["Variables"]["NEW_RELIC_LAMBDA_HANDLER"]
+            == "original_handler"
+        )
+        assert layer_arn in update_kwargs["Layers"]
+
+        # ESM handler
+        update_kwargs_esm = _add_new_relic(
+            layer_install(
+                session=session,
+                aws_region="us-east-1",
+                nr_account_id=12345,
+                enable_extension=True,
+                esm=True,
+            ),
+            mock_function_config("nodejs26.x"),
+            nr_license_key=None,
+        )
+        assert (
+            update_kwargs_esm["Handler"]
+            == "/opt/nodejs/node_modules/newrelic-esm-lambda-wrapper/index.handler"
+        )
+
+
+@mock_aws
+def test_remove_new_relic_nodejs26(aws_credentials, mock_function_config):
+    session = boto3.Session(region_name="us-east-1")
+
+    config = mock_function_config("nodejs26.x")
+    config["Configuration"]["Handler"] = "newrelic-lambda-wrapper.handler"
+    config["Configuration"]["Environment"]["Variables"][
+        "NEW_RELIC_LAMBDA_HANDLER"
+    ] = "index.handler"
+
+    update_kwargs = _remove_new_relic(
+        layer_uninstall(session=session, aws_region="us-east-1"), config
+    )
+
+    assert update_kwargs is not False
+    assert update_kwargs["Handler"] == "index.handler"
+    assert "NEW_RELIC_LAMBDA_HANDLER" not in update_kwargs["Environment"]["Variables"]
+
+
 def test_layer_selection_slim():
     mock_layers = [
         {
