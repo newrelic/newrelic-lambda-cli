@@ -45,10 +45,8 @@ class NewRelicGQL(object):
             self.url = "https://api.eu.newrelic.com/graphql"
         elif region == "staging":
             self.url = "https://staging-api.newrelic.com/graphql"
-        elif region == "gov":
-            self.url = "https://api.newrelic.gov/graphql"
         else:
-            raise ValueError("Region must be one of 'us', 'eu', or 'gov'")
+            raise ValueError("Region must be one of 'us' or 'eu'")
 
         transport = RequestsHTTPTransport(url=self.url, use_json=True)
         transport.headers = {"api-key": self.api_key}

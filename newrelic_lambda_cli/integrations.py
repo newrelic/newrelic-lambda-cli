@@ -187,10 +187,9 @@ def _get_sar_template_url(session):
     sar_client = session.client("serverlessrepo")
     aws_region = session.region_name or "us-east-1"
     partition = arn_partition(aws_region)
-    sar_region = "us-gov-west-1" if partition == "aws-us-gov" else "us-east-1"
     sar_app_id = (
-        "arn:%s:serverlessrepo:%s:463657938898:applications/NewRelic-log-ingestion"
-        % (partition, sar_region)
+        "arn:%s:serverlessrepo:us-east-1:463657938898:applications/NewRelic-log-ingestion"
+        % partition
     )
     template_details = sar_client.create_cloud_formation_template(
         ApplicationId=sar_app_id

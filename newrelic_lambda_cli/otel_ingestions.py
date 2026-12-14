@@ -24,10 +24,9 @@ OTEL_INGEST_LAMBDA_NAME = "newrelic-aws-otel-log-ingestion"
 def get_otel_sar_app_id(aws_region):
     """Returns the SAR application ARN with the correct partition for the region."""
     partition = arn_partition(aws_region)
-    sar_region = "us-gov-west-1" if partition == "aws-us-gov" else "us-east-1"
     return (
-        "arn:%s:serverlessrepo:%s:451483290750:applications/%s"
-        % (partition, sar_region, OTEL_INGEST_LAMBDA_NAME)
+        "arn:%s:serverlessrepo:us-east-1:451483290750:applications/%s"
+        % (partition, OTEL_INGEST_LAMBDA_NAME)
     )
 
 
