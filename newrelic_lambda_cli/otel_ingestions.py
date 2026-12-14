@@ -15,7 +15,11 @@ from newrelic_lambda_cli.types import (
     OtelIngestionInstall,
     OtelIngestionUpdate,
 )
-from newrelic_lambda_cli.utils import catch_boto_errors, NR_DOCS_ACT_LINKING_URL, arn_partition
+from newrelic_lambda_cli.utils import (
+    catch_boto_errors,
+    NR_DOCS_ACT_LINKING_URL,
+    arn_partition,
+)
 
 OTEL_INGEST_STACK_NAME = "NewRelicOtelLogIngestion"
 OTEL_INGEST_LAMBDA_NAME = "newrelic-aws-otel-log-ingestion"
@@ -24,9 +28,9 @@ OTEL_INGEST_LAMBDA_NAME = "newrelic-aws-otel-log-ingestion"
 def get_otel_sar_app_id(aws_region):
     """Returns the SAR application ARN with the correct partition for the region."""
     partition = arn_partition(aws_region)
-    return (
-        "arn:%s:serverlessrepo:us-east-1:451483290750:applications/%s"
-        % (partition, OTEL_INGEST_LAMBDA_NAME)
+    return "arn:%s:serverlessrepo:us-east-1:451483290750:applications/%s" % (
+        partition,
+        OTEL_INGEST_LAMBDA_NAME,
     )
 
 

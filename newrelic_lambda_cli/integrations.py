@@ -16,7 +16,11 @@ from newrelic_lambda_cli.types import (
     IntegrationUpdate,
     OtelIngestionUninstall,
 )
-from newrelic_lambda_cli.utils import catch_boto_errors, NR_DOCS_ACT_LINKING_URL, arn_partition
+from newrelic_lambda_cli.utils import (
+    catch_boto_errors,
+    NR_DOCS_ACT_LINKING_URL,
+    arn_partition,
+)
 
 INGEST_STACK_NAME = "NewRelicLogIngestion"
 LICENSE_KEY_STACK_NAME = "NewRelicLicenseKeySecret"

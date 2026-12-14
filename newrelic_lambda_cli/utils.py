@@ -17,6 +17,8 @@ def arn_partition(aws_region):
     if aws_region and aws_region.startswith("us-gov-"):
         return "aws-us-gov"
     return "aws"
+
+
 RUNTIME_CONFIG = {
     "dotnetcore3.1": {"LambdaExtension": True},
     "dotnet6": {"LambdaExtension": True},
