@@ -16,7 +16,7 @@ from newrelic_lambda_cli.types import (
     IntegrationUpdate,
     OtelIngestionUninstall,
 )
-from newrelic_lambda_cli.utils import catch_boto_errors, NR_DOCS_ACT_LINKING_URL
+from newrelic_lambda_cli.utils import catch_boto_errors, NR_DOCS_ACT_LINKING_URL, arn_partition
 
 INGEST_STACK_NAME = "NewRelicLogIngestion"
 LICENSE_KEY_STACK_NAME = "NewRelicLicenseKeySecret"
@@ -185,7 +185,13 @@ def _create_role(input):
 
 def _get_sar_template_url(session):
     sar_client = session.client("serverlessrepo")
-    sar_app_id = "arn:aws:serverlessrepo:us-east-1:463657938898:applications/NewRelic-log-ingestion"  # noqa
+    aws_region = session.region_name or "us-east-1"
+    partition = arn_partition(aws_region)
+    sar_region = "us-gov-west-1" if partition == "aws-us-gov" else "us-east-1"
+    sar_app_id = (
+        "arn:%s:serverlessrepo:%s:463657938898:applications/NewRelic-log-ingestion"
+        % (partition, sar_region)
+    )
     template_details = sar_client.create_cloud_formation_template(
         ApplicationId=sar_app_id
     )
