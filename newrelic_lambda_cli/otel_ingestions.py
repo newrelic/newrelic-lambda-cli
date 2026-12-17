@@ -15,14 +15,23 @@ from newrelic_lambda_cli.types import (
     OtelIngestionInstall,
     OtelIngestionUpdate,
 )
-from newrelic_lambda_cli.utils import catch_boto_errors, NR_DOCS_ACT_LINKING_URL
+from newrelic_lambda_cli.utils import (
+    catch_boto_errors,
+    NR_DOCS_ACT_LINKING_URL,
+    arn_partition,
+)
 
 OTEL_INGEST_STACK_NAME = "NewRelicOtelLogIngestion"
 OTEL_INGEST_LAMBDA_NAME = "newrelic-aws-otel-log-ingestion"
-OTEL_SAR_APP_ID = (
-    "arn:aws:serverlessrepo:us-east-1:451483290750:applications/"
-    + OTEL_INGEST_LAMBDA_NAME
-)
+
+
+def get_otel_sar_app_id(aws_region):
+    """Returns the SAR application ARN with the correct partition for the region."""
+    partition = arn_partition(aws_region)
+    return "arn:%s:serverlessrepo:us-east-1:451483290750:applications/%s" % (
+        partition,
+        OTEL_INGEST_LAMBDA_NAME,
+    )
 
 
 def _check_for_ingest_stack(session, stack_name):
@@ -82,8 +91,9 @@ def _get_otel_cf_stack_id(session, stack_name, nr_account_id=None):
 
 def _get_otel_sar_template_url(session):
     sar_client = session.client("serverlessrepo")
+    aws_region = session.region_name or "us-east-1"
     template_details = sar_client.create_cloud_formation_template(
-        ApplicationId=OTEL_SAR_APP_ID
+        ApplicationId=get_otel_sar_app_id(aws_region)
     )
     return template_details["TemplateUrl"]
 

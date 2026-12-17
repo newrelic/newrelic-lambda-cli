@@ -7,7 +7,18 @@ import botocore
 import click
 
 NR_DOCS_ACT_LINKING_URL = "https://docs.newrelic.com/docs/serverless-function-monitoring/aws-lambda-monitoring/enable-lambda-monitoring/account-linking/#manually-configuring-the-license-key-secret"
-NEW_RELIC_ARN_PREFIX_TEMPLATE = "arn:aws:lambda:%s:451483290750"
+NEW_RELIC_ARN_PREFIX_TEMPLATE = "arn:%s:lambda:%s:451483290750"
+
+
+def arn_partition(aws_region):
+    """Returns the AWS ARN partition for the given region.
+    Returns 'aws-us-gov' for GovCloud regions, 'aws' for everything else.
+    """
+    if aws_region and aws_region.startswith("us-gov-"):
+        return "aws-us-gov"
+    return "aws"
+
+
 RUNTIME_CONFIG = {
     "dotnetcore3.1": {"LambdaExtension": True},
     "dotnet6": {"LambdaExtension": True},
@@ -128,7 +139,8 @@ def catch_boto_errors(func):
 
 
 def get_arn_prefix(region):
-    return NEW_RELIC_ARN_PREFIX_TEMPLATE % (get_region(region),)
+    aws_region = get_region(region)
+    return NEW_RELIC_ARN_PREFIX_TEMPLATE % (arn_partition(aws_region), aws_region)
 
 
 @catch_boto_errors
